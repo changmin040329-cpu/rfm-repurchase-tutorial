@@ -54,6 +54,6 @@ jupyter notebook notebooks/  # 자기 노트북을 열고 위에서부터 실행
 - [ ] 글 작성 언어 (영어/한국어, 교수님·조교에게 확인)
 - [ ] 데이터 라이선스 확인
 - [ ] GitHub 계정과 저장소 소유자
-- [ ] BG/NBD 라이브러리 선택 (`lifetimes` vs `pymc-marketing`, C가 확인)
+- [x] BG/NBD·Gamma-Gamma 라이브러리로 `lifetimes==0.11.3` 사용 (C가 S1에서 두 모델 적합 확인)
 
 전체 기획: https://claude.ai/artifact/NWMNs3TM6NuZD8TBPvxZUm

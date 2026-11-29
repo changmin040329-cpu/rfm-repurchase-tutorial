@@ -13,4 +13,4 @@ ipykernel==6.31.0
 scikit-learn==1.6.1
 scipy==1.13.1
 # scikit-posthocs  (B adds when doing Dunn's test)
-# lifetimes  (check compatibility with numpy/pandas; fallback: pymc-marketing)
+lifetimes==0.11.3  # C: BG/NBD and Gamma-Gamma
