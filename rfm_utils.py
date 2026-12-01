@@ -335,6 +335,14 @@ def baseline_recency_score(data: pd.DataFrame) -> pd.Series:
     return -data["R"].astype(float)
 
 
+def rank_order(score: np.ndarray, seed: int = SEED) -> np.ndarray:
+    """Row positions sorted from the highest score down, ties broken at random
+    with a fixed seed (so many equal rule-based scores are not ranked by row order)."""
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(score))
+    return order[np.argsort(-score[order], kind="stable")]
+
+
 def lift_at_k(y_true, score, k: float = 0.10, seed: int = SEED) -> Dict[str, float]:
     """Targeting efficiency of a score when only the top k share is contacted.
 
@@ -349,10 +357,7 @@ def lift_at_k(y_true, score, k: float = 0.10, seed: int = SEED) -> Dict[str, flo
     s = np.asarray(score, dtype=float)
     n = len(y)
     n_top = max(1, int(round(n * k)))
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(n)
-    ranked = order[np.argsort(-s[order], kind="stable")]
-    top = y[ranked[:n_top]]
+    top = y[rank_order(s, seed)[:n_top]]
     base = y.mean()
     precision = top.mean()
     return {
@@ -379,6 +384,63 @@ def evaluate_scores(y_true, score, k: float = 0.10) -> Dict[str, float]:
     }
     out.update({f"{name}@{int(k * 100)}": value for name, value in lift_at_k(y, s, k).items()})
     return out
+
+
+def gain_table(y_true, score, steps: int = 20, seed: int = SEED) -> pd.DataFrame:
+    """Gain and lift curve points: contact the top `contacted` share by score.
+
+    Columns
+      contacted  share of customers contacted (1/steps, 2/steps, ..., 1.0)
+      capture    share of all repurchasers inside that group (the gain curve)
+      lift       repurchase rate inside the group / overall rate
+    Uses the same tie-breaking as lift_at_k, so the row at contacted=0.10 matches
+    evaluate_scores(...)["lift@10"].
+    """
+    y = np.asarray(y_true, dtype=float)
+    s = np.asarray(score, dtype=float)
+    hits = np.cumsum(y[rank_order(s, seed)])
+    n, base = len(y), y.mean()
+    rows = []
+    for share in np.arange(1, steps + 1) / steps:
+        n_top = max(1, int(round(n * share)))
+        found = hits[n_top - 1]
+        rows.append({
+            "contacted": float(share),
+            "capture": float(found / y.sum()),
+            "lift": float(found / n_top / base),
+        })
+    return pd.DataFrame(rows)
+
+
+def bootstrap_metric(
+    y_true, scores: Dict[str, np.ndarray], metric: str = "lift@10",
+    n_boot: int = 1000, seed: int = SEED,
+) -> pd.DataFrame:
+    """Paired, stratified bootstrap of one metric for several scores (H4).
+
+    Every replicate resamples repurchasers and non-repurchasers separately (so the
+    base rate stays fixed) and scores ALL methods on the same resampled customers,
+    which makes method-to-method differences paired. Returns one row per replicate
+    and one column per method; take percentiles of a column (or of the difference
+    of two columns) for a confidence interval.
+    metric: "lift@10", "capture@10", "auc" or "pr_auc".
+    """
+    y = np.asarray(y_true, dtype=float)
+    s = {name: np.asarray(v, dtype=float) for name, v in scores.items()}
+    pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    rng = np.random.default_rng(seed)
+    if metric in ("auc", "pr_auc"):
+        from sklearn.metrics import average_precision_score, roc_auc_score
+        fn = roc_auc_score if metric == "auc" else average_precision_score
+        compute = lambda yy, ss: float(fn(yy, ss))  # noqa: E731
+    else:
+        name, k = metric.split("@")
+        compute = lambda yy, ss: lift_at_k(yy, ss, int(k) / 100)[name]  # noqa: E731
+    rows = []
+    for _ in range(n_boot):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        rows.append({m: compute(y[idx], v[idx]) for m, v in s.items()})
+    return pd.DataFrame(rows)
 
 
 def save_score_frame(scores: pd.DataFrame, method: str, out_dir: Path = OUTPUT_DIR) -> Path:

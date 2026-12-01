@@ -157,3 +157,27 @@ def test_postage_only_invoice_is_not_a_repurchase():
     kept, _ = ru.clean_transactions(_raw(), drop_non_product=False)
     data_kept = ru.make_dataset(ru.invoice_table(kept), SNAP)
     assert data_kept.loc[3, "repurchase"] == 1  # what would happen without the rule
+
+
+def test_gain_table_matches_lift_at_k_and_ends_at_one():
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 500)
+    s = y + rng.normal(0, 1, 500)
+    g = ru.gain_table(y, s, steps=20)
+    assert len(g) == 20 and g["capture"].is_monotonic_increasing
+    assert g["capture"].iloc[-1] == pytest.approx(1.0) and g["lift"].iloc[-1] == pytest.approx(1.0)
+    row = g[np.isclose(g["contacted"], 0.10)].iloc[0]
+    assert row["lift"] == pytest.approx(ru.evaluate_scores(y, s)["lift@10"])
+
+
+def test_bootstrap_metric_is_paired_and_reproducible():
+    rng = np.random.default_rng(1)
+    y = np.array([1] * 30 + [0] * 70)
+    scores = {"perfect": y.astype(float), "noise": rng.normal(size=100)}
+    a = ru.bootstrap_metric(y, scores, "lift@10", n_boot=50, seed=3)
+    b = ru.bootstrap_metric(y, scores, "lift@10", n_boot=50, seed=3)
+    pd.testing.assert_frame_equal(a, b)
+    assert list(a.columns) == ["perfect", "noise"] and len(a) == 50
+    assert (a["perfect"] > a["noise"]).all()   # same customers in each replicate
+    auc = ru.bootstrap_metric(y, scores, "auc", n_boot=20)
+    assert (auc["perfect"] == 1.0).all()
