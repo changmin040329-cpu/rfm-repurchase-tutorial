@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마케팅 액션 요약 — 거래처 재주문 예측</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 182mm; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #1d232b; font-size: 9.6pt; line-height: 1.5; word-break: keep-all; }
+  h1 { font-size: 16.5pt; margin: 0 0 2px; }
+  h2 { font-size: 11pt; margin: 13px 0 5px; color: #1f4e79; border-bottom: 1.5px solid #1f4e79; padding-bottom: 2px; }
+  .meta { color: #5a6572; font-size: 8.6pt; }
+  .lead { background: #eef3f8; border-left: 4px solid #1f4e79; padding: 7px 10px; margin-top: 9px; }
+  .kpis { display: flex; gap: 7px; margin-top: 9px; }
+  .kpi { flex: 1; border: 1px solid #d5dde6; border-radius: 5px; padding: 6px 8px; }
+  .kpi b { display: block; font-size: 14.5pt; color: #1f4e79; line-height: 1.25; }
+  .kpi span { font-size: 8.2pt; color: #5a6572; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  th, td { border-bottom: 1px solid #d5dde6; padding: 4px 5px; text-align: left; vertical-align: top; }
+  th { background: #f4f6f9; font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  ul { margin: 3px 0; padding-left: 15px; }
+  li { margin: 2px 0; }
+  .note { font-size: 8pt; color: #5a6572; margin-top: 4px; }
+  a { color: #1f4e79; }
+  td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>어느 거래처에 먼저 연락할까?</h1>
+<div class="meta">마케팅 액션 요약 · 도매 거래처 재주문 예측 (UCI Online Retail II) · 이창민 · 서유나 · 이정민<br>
+전체 분석: <a href="https://changmin040329-cpu.github.io/rfm/">changmin040329-cpu.github.io/rfm/</a></div>
+
+<div class="lead"><b>결론.</b> 과거 주문 기록(R·F·M)으로 영업 우선순위를 정하면 마지막 주문일만 볼 때보다 재주문할 거래처를 더 잘 고른다. 방법 간 성능은 비슷하므로, <b>설명하기 쉬운 규칙 기반 세그먼트로 시작</b>하고 연락의 실제 효과는 A/B 테스트로 확인할 것을 제안한다.</div>
+
+<div class="kpis">
+  <div class="kpi"><b>88~92%</b><span>모델·RFM 상위 10% 명단의 90일 재주문율<br>(최근성만 76%, 전체 평균 43%)</span></div>
+  <div class="kpi"><b>54~58%</b><span>그 명단이 차지한 다음 90일 매출 비중<br>(최근성만 41%)</span></div>
+  <div class="kpi"><b>73~77%</b><span>Champions(거래처의 약 26%)가 차지한<br>다음 90일 매출 비중</span></div>
+</div>
+
+<h2>세그먼트별 액션 (2011-06-01 기준, 이후 90일 관측)</h2>
+<table>
+  <tr><th>세그먼트</th><th class="n">거래처</th><th class="n">재주문율</th><th class="n">매출 비중</th><th>제안 액션</th></tr>
+  <tr><td><b>Champions</b><br>최근에도, 자주 주문</td><td class="n">1,261곳</td><td class="n">69%</td><td class="n">77%</td><td><b>지키기.</b> 전담 담당자를 두고 신제품·재고를 먼저 안내한다. 담당 여력이 적으면 주문이 잦고 금액이 큰 곳부터.</td></tr>
+  <tr><td><b>Loyal</b><br>꾸준히 주문</td><td class="n">763곳</td><td class="n">38%</td><td class="n">10%</td><td><b>키우기.</b> 정기 주문과 묶음 구매 조건을 제안한다.</td></tr>
+  <tr><td><b>Recent</b><br>최근 1~2회</td><td class="n">512곳</td><td class="n">31%</td><td class="n">4%</td><td><b>두 번째 주문 만들기.</b> 첫 주문 직후 후속 연락. 3개월 뒤 60~72%가 Lost / Low로 이동한다.</td></tr>
+  <tr><td><b>At risk</b><br>자주 샀지만 끊김</td><td class="n">490곳</td><td class="n">20%</td><td class="n">3%</td><td><b>되찾기.</b> 전화로 중단 이유를 확인하고 재주문을 제안한다.</td></tr>
+  <tr><td><b>Lost / Low</b><br>적게 사고 오래 없음</td><td class="n">1,882곳</td><td class="n">11%</td><td class="n">5%</td><td><b>비용 줄이기.</b> 이메일 같은 저비용 채널만 유지한다.</td></tr>
+</table>
+
+<h2>먼저 실행할 일</h2>
+<ul>
+  <li><b>시작할 때:</b> 기준일 전날까지의 주문으로 세그먼트를 다시 계산해 영업 명단을 만든다. 연락 여부와 날짜를 <b>반드시 기록</b>한다.</li>
+  <li><b>첫 A/B 테스트:</b> Recent 거래처를 무작위로 반씩(약 256곳) 나눠 한쪽에만 후속 연락하고 90일 재주문율을 비교한다. 이 규모로는 <b>약 12%p 이상의 차이</b>라야 안정적으로 확인된다(양측 5%, 검정력 80%). 더 작은 효과를 보려면 여러 시점의 신규 거래처를 모아야 한다.</li>
+  <li><b>분기마다:</b> 세그먼트와 적중률을 다시 확인한다. 연말 성수기(9~11월)에는 재주문율이 전반적으로 높아진다.</li>
+</ul>
+
+<h2>해석할 때 주의</h2>
+<ul>
+  <li><b>재주문 가능성이 높은 곳이 연락 효과가 큰 곳은 아니다.</b> 상위 거래처는 연락하지 않아도 주문할 수 있다. 이 데이터에는 연락 기록이 없어 추가 매출은 알 수 없다.</li>
+  <li>예산 시뮬레이션(522곳, 1곳당 연락비 £15 <b>가정</b>): 연락받은 곳의 90일 매출이 1% 늘면 모델·RFM 명단은 연락비를 빼고 약 £6,800~7,700, 무작위 명단은 −£5,100이다. 다른 원가는 반영하지 않았고, 효과가 0이면 연락비만 든다.</li>
+  <li>영국 소매업체 한 곳의 2009~2011년 도매 거래 중심 자료다. 고객 ID가 없는 기록(원본의 22.7%)은 제외했다.</li>
+</ul>
+<div class="note">재주문율·매출 비중(상단 앞 두 칸)은 2011-09-01 기준 시험 결과, 세그먼트 표는 2011-06-01 기준 값이다. Champions 비중 73~77%는 두 기준일의 범위다. 매출 비중은 분석 대상 기존 거래처의 다음 90일 매출 대비다.</div>
+</body>
+</html>
